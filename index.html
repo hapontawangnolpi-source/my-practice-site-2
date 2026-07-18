@@ -1,0 +1,262 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Materialistic Spend Simulator</title>
+    <style>
+        /* Global Reset & Styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            padding-bottom: 60px;
+        }
+
+        /* Fixed Top Dashboard */
+        .dashboard {
+            position: sticky;
+            top: 0;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 4px solid #10b981;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+
+        .dashboard h1 {
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+
+        .balance {
+            font-size: 48px;
+            font-weight: 800;
+            color: #10b981;
+            text-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Main Content Container */
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* Items Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        /* Item Cards */
+        .card {
+            background-color: #1e293b;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .item-emoji {
+            font-size: 64px;
+            background-color: #334155;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .item-info {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .item-name {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .item-price {
+            color: #38bdf8;
+            font-weight: 600;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        /* Controls inside card */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            width: 30%;
+        }
+
+        .btn-sell {
+            background-color: #ef4444;
+            color: white;
+        }
+
+        .btn-sell:hover:not(:disabled) {
+            background-color: #dc2626;
+        }
+
+        .btn-buy {
+            background-color: #10b981;
+            color: white;
+        }
+
+        .btn-buy:hover:not(:disabled) {
+            background-color: #059669;
+        }
+
+        .btn:disabled {
+            background-color: #475569;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .item-counter {
+            font-size: 18px;
+            font-weight: bold;
+            width: 30%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Dashboard showing live balance -->
+    <div class="dashboard">
+        <h1>Materialistic Spend Simulator</h1>
+        <div class="balance" id="balance-display">$1,000,000,000</div>
+    </div>
+
+    <!-- Container for store items -->
+    <div class="container">
+        <div class="grid" id="store-grid"></div>
+    </div>
+
+    <script>
+        // Set the initial limit to exactly $1,000,000,000
+        let balance = 1000000000;
+
+        // List of luxury, materialistic products
+        const items = [
+            { id: 1, name: "Gold Plated Smartphone", price: 5000, emoji: "📱", count: 0 },
+            { id: 2, name: "Designer Diamond Watch", price: 85000, emoji: "⌚", count: 0 },
+            { id: 3, name: "Luxury Sports Car", price: 250000, emoji: "🏎️", count: 0 },
+            { id: 4, name: "Pure Gold Bar (1kg)", price: 80000, emoji: "🪙", count: 0 },
+            { id: 5, name: "Rare Sneaker Collection", price: 120000, emoji: "👟", count: 0 },
+            { id: 6, name: "Hypercar (Limited Edition)", price: 3500000, emoji: "🚗", count: 0 },
+            { id: 7, name: "Private Jet (Gulfstream)", price: 65000000, emoji: "🛩️", count: 0 },
+            { id: 8, name: "Superyacht with Helipad", price: 150000000, emoji: "🚢", count: 0 },
+            { id: 9, name: "Beverly Hills Mansion", price: 85000000, emoji: "🏰", count: 0 },
+            { id: 10, name: "Paris Luxury Penthouse", price: 45000000, emoji: "🏢", count: 0 },
+            { id: 11, name: "Private Tropical Island", price: 200000000, emoji: "🏝️", count: 0 },
+            { id: 12, name: "Original Leonardo Da Vinci Painting", price: 450000000, emoji: "🖼️", count: 0 }
+        ];
+
+        const storeGrid = document.getElementById('store-grid');
+        const balanceDisplay = document.getElementById('balance-display');
+
+        // Formats numbers to regular currency format
+        function formatCurrency(amount) {
+            return '$' + amount.toLocaleString('en-US');
+        }
+
+        // Refreshes the display updates and button logic
+        function updateUI() {
+            balanceDisplay.textContent = formatCurrency(balance);
+            
+            items.forEach(item => {
+                const countEl = document.getElementById(`count-${item.id}`);
+                const buyBtn = document.getElementById(`buy-${item.id}`);
+                const sellBtn = document.getElementById(`sell-${item.id}`);
+
+                if (countEl) countEl.textContent = item.count;
+                
+                // Disable buy button if you can't afford it
+                if (buyBtn) buyBtn.disabled = balance < item.price;
+                
+                // Disable sell button if you don't own any
+                if (sellBtn) sellBtn.disabled = item.count <= 0;
+            });
+        }
+
+        // Logic for handling dynamic Purchases
+        function buyItem(id) {
+            const item = items.find(i => i.id === id);
+            if (item && balance >= item.price) {
+                balance -= item.price;
+                item.count++;
+                updateUI();
+            }
+        }
+
+        // Logic for handling dynamic Refunds
+        function sellItem(id) {
+            const item = items.find(i => i.id === id);
+            if (item && item.count > 0) {
+                balance += item.price;
+                item.count--;
+                updateUI();
+            }
+        }
+
+        // Generate the visual shop items dynamically
+        function setupStore() {
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="item-emoji">${item.emoji}</div>
+                    <div class="item-info">
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-price">${formatCurrency(item.price)}</div>
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-sell" id="sell-${item.id}" onclick="sellItem(${item.id})">Sell</button>
+                        <div class="item-counter" id="count-${item.id}">0</div>
+                        <button class="btn btn-buy" id="buy-${item.id}" onclick="buyItem(${item.id})">Buy</button>
+                    </div>
+                `;
+                storeGrid.appendChild(card);
+            });
+            updateUI();
+        }
+
+        // Initialize simulator layout
+        setupStore();
+    </script>
+</body>
+</html>
